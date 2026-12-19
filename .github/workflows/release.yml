@@ -1,0 +1,41 @@
+# Push a tag like v0.1.0 to build Linux binaries and publish a GitHub release.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - run: go test ./...
+
+      - name: Build
+        run: |
+          set -eu
+          v="$GITHUB_REF_NAME"
+          mkdir -p dist
+          for arch in amd64 arm64; do
+            d="warpalive_${v}_linux_${arch}"
+            mkdir -p "dist/$d"
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath \
+              -ldflags "-s -w -X main.version=$v" -o "dist/$d/warpalive" .
+            cp README.md LICENSE "dist/$d/"
+            tar -C dist -czf "dist/$d.tar.gz" "$d"
+          done
+          cd dist && sha256sum ./*.tar.gz | sed 's# \./# #' > SHA256SUMS
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/SHA256SUMS --verify-tag --generate-notes
