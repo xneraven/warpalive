@@ -13,10 +13,15 @@ warpalive is a wrapper around [warpscout](https://github.com/vernette/warpscout)
 
 ## Install
 
+Download the latest build (`amd64` or `arm64`):
+
 ```sh
-go build -o warpalive .
+curl -fLo warpalive https://github.com/xneraven/warpalive/releases/latest/download/warpalive-linux-amd64
+chmod +x warpalive
 sudo ./warpalive setup          # asks before downloading warpscout; --yes skips the questions
 ```
+
+Or build from source: `go build -trimpath -o warpalive .`
 
 `setup` installs warpscout (latest release) and warpalive into `/usr/local/bin`
 and, unless it exists, `/etc/systemd/system/warpalive.service` (DynamicUser,
